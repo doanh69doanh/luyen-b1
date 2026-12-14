@@ -1,0 +1,7 @@
+# File gốc và file trung gian (không đẩy lên)
+Reading/
+*.pdf
+*.zip
+work/
+.claude/
+__pycache__/

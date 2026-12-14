@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Luyện đề Reading B1</title>
+  <meta name="description" content="Luyện đề Reading B1 tiếng Anh: 5 phần, chế độ luyện tập và thi thử.">
+  <meta name="theme-color" content="#1f5f8b">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231f5f8b'/%3E%3Ctext x='32' y='43' font-size='30' font-family='Arial' font-weight='700' text-anchor='middle' fill='white'%3EB1%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/app.css">
+  <script>
+    // đặt theme sớm để tránh nháy màn hình
+    (function () {
+      try {
+        var t = JSON.parse(localStorage.getItem("b1reading.settings") || "{}").theme;
+        if (!t) t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <div id="app" aria-live="polite"></div>
+  <noscript>Trang này cần bật JavaScript.</noscript>
+  <script src="data/questions.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
