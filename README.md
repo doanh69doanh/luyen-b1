@@ -1,6 +1,6 @@
 # Luyện đề Reading B1
 
-Web tĩnh để luyện 5 phần Reading B1 (HTML/CSS/JS thuần, không cần backend). Gồm 89 câu Part 1, 14 đề Part 2, 25 đề Part 3, 23 đề Part 4, 19 đề Part 5. Có chế độ Luyện tập, Thi thử và Đề tổng hợp ngẫu nhiên (35 câu).
+Web tĩnh để luyện 5 phần Reading B1 (HTML/CSS/JS thuần, không cần backend). Gồm 89 câu Part 1, 14 đề Part 2, 25 đề Part 3, 23 đề Part 4, 19 đề Part 5. Có chế độ Luyện tập, Thi thử và 14 Đề thi tổng hợp 35 câu (Đề N gồm Part 1 câu 5N−4 đến 5N và Part 2–5 của đề N, không trộn các đề với nhau).
 
 ## Cách mở
 

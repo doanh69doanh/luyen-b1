@@ -52,6 +52,14 @@
     });
   }
 
+  // Đề thi tổng hợp: Đề N = Part 1 nhóm N (câu 5N-4..5N) + Part 2/3/4/5 đề N, không trộn số đề
+  const EXAMS = [];
+  for (let k = 1; k <= P1_GROUPS.length; k++) {
+    const parts = [2, 3, 4, 5].map((p) => TESTS[`p${p}-d${k}`]);
+    if (parts.some((t) => !t) || parts[3].question_ids.length !== 10) continue;
+    EXAMS.push({ k, key: `exam-${k}`, ids: [...P1_GROUPS[k - 1].question_ids, ...parts.flatMap((t) => t.question_ids)] });
+  }
+
   // ---------------------------------------------------------------- lưu trữ
   const LS_SET = "b1reading.settings";
   const LS_PROG = "b1reading.progress";
@@ -195,6 +203,12 @@
         <span class="small">${st.done}/${st.total} đã làm${st.avg != null ? ` · TB điểm cao nhất ${fmt30(st.avg)}/30` : ""}</span>
       </button>`;
     }).join("");
+    const exams = EXAMS.map((e) => {
+      const b = progress.best[e.key];
+      return `<button class="card test-card ${b ? "done" : ""}" data-act="exam" data-k="${e.k}" style="min-height:64px">
+        <span class="t1"><span>Đề ${e.k}</span>${b ? `<span class="badge ok">${fmt30(b.score)}/30</span>` : '<span class="badge">Chưa làm</span>'}</span>
+        <span class="t2">${e.ids.length} câu</span></button>`;
+    }).join("");
     const hist = progress.history.slice(-6).reverse().map((h) => `
       <div class="card row small"><span>${esc(h.title)} <span class="badge">${h.mode === "exam" ? "Thi thử" : "Luyện tập"}</span></span>
       <span><b>${fmt30(h.score)}/30</b> <span class="muted">(${h.correct}/${h.total}) · ${fmtDate(h.at)}</span></span></div>`).join("");
@@ -209,10 +223,11 @@
           <span>Bạn đang làm dở: <b>${esc(saved.title)}</b> (${Object.keys(saved.answers).length}/${saved.flat.length} câu)</span>
           <span style="display:flex;gap:8px"><button class="btn ghost danger" data-act="discard">Bỏ</button><button class="btn primary" data-act="resume">Làm tiếp</button></span></div>` : ""}
         <div class="hero">
-          <div class="card mix-card">
-            <div><h2>Đề tổng hợp ngẫu nhiên</h2>
-            <div class="muted">35 câu như bài thi thật: 5 câu Part 1 · 1 đề Part 2 · 1 đề Part 3 · 1 đề Part 4 · 1 đề Part 5</div></div>
-            <button class="btn primary" data-act="mix">Bắt đầu</button>
+          <div class="card">
+            <div class="mix-card"><div><h2>Đề thi tổng hợp</h2>
+            <div class="muted">Mỗi đề 35 câu như bài thi thật, gồm đúng Part 1–5 của cùng một đề (Đề N = Part 1 câu 5N−4 đến 5N + Part 2, 3, 4, 5 đề N).</div></div>
+            <button class="btn" data-act="mix">🎲 Chọn ngẫu nhiên</button></div>
+            <div class="tests" style="margin-top:14px">${exams}</div>
           </div>
         </div>
         <h2 class="section-title">Chọn phần</h2>
@@ -312,13 +327,11 @@
     chooseMode({ key, title: `Part ${part} · ${t.label}`, ids: t.question_ids });
   }
 
-  function startMix() {
-    const p1 = shuffle(Array.from({ length: 89 }, (_, i) => `p1-q${i + 1}`)).slice(0, 5).sort((a, b) => +a.slice(4) - +b.slice(4));
-    const pickTest = (part, filter) => pick(DATA.tests.filter((t) => t.part === part && (!filter || filter(t))));
-    const t2 = pickTest(2), t3 = pickTest(3), t4 = pickTest(4), t5 = pickTest(5, (t) => t.question_ids.length === 10);
-    const ids = [...p1, ...t2.question_ids, ...t3.question_ids, ...t4.question_ids, ...t5.question_ids];
-    chooseMode({ key: "mix", kind: "mix", title: `Đề tổng hợp (P2 đề ${t2.de} · P3 đề ${t3.de} · P4 đề ${t4.de} · P5 đề ${t5.de})`, ids });
+  function startExam(k) {
+    const e = EXAMS.find((x) => x.k === k);
+    chooseMode({ key: e.key, kind: "exam", title: `Đề thi ${k} (Part 1–5)`, ids: e.ids });
   }
+  function startMix() { startExam(pick(EXAMS).k); }
 
   // ---------------------------------------------------------------- màn làm bài
   const isPractice = () => S.mode === "practice";
@@ -558,7 +571,7 @@
     const r = computeResult();
     S.result = r;
     // lưu tiến độ: điểm cao nhất theo đề (đề tổng hợp lưu lịch sử riêng)
-    if (S.kind !== "mix") {
+    {
       const b = progress.best[S.key];
       if (!b || r.score > b.score || (r.score === b.score && r.correct > b.correct)) {
         progress.best[S.key] = { score: r.score, correct: r.correct, total: r.total, at: Date.now(), mode: S.mode };
@@ -659,6 +672,7 @@
       case "test": startTest(el.dataset.key); break;
       case "random-test": { const ts = testsOfPart(+el.dataset.part); startTest(pick(ts).key); break; }
       case "mix": startMix(); break;
+      case "exam": startExam(+el.dataset.k); break;
       case "resume": S = load(LS_SESSION, null); go("#/quiz"); break;
       case "discard": localStorage.removeItem(LS_SESSION); S = null; renderHome(); break;
       case "reset":
@@ -689,7 +703,7 @@
       case "retry": {
         const ids = S.flat.map((x) => x.id);
         const sortIds = ids.slice().sort((a, b) => S.flat.findIndex((x) => x.id === a) - S.flat.findIndex((x) => x.id === b));
-        chooseMode({ key: S.key, kind: S.kind, title: S.title, ids: S.kind === "mix" ? sortIds : (TESTS[S.key] ? TESTS[S.key].question_ids : (P1_GROUPS.find((g) => g.key === S.key) || {}).question_ids || sortIds) });
+        chooseMode({ key: S.key, kind: S.kind, title: S.title, ids: S.kind === "exam" ? EXAMS.find((e) => e.key === S.key).ids : (TESTS[S.key] ? TESTS[S.key].question_ids : (P1_GROUPS.find((g) => g.key === S.key) || {}).question_ids || sortIds) });
         break;
       }
     }
