@@ -356,3 +356,18 @@ select.place-select.sel { border-color: var(--sel); }
 }
 .empty { padding: 24px; text-align: center; color: var(--muted); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* trang làm bài cuộn liền */
+.quiz-body { position: relative; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; display: block; }
+.scroll-inner { max-width: 1280px; margin: 0 auto; padding: 16px 12px 40px; }
+.grp { margin-bottom: 28px; }
+.grp + .grp { border-top: 2px dashed var(--border); padding-top: 22px; }
+.grp-label { font-weight: 700; color: var(--primary); font-size: .95rem; margin: 0 0 10px; }
+.gsplit { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+.gpass { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+.gqs { min-width: 0; }
+@media (min-width: 900px) {
+  .gsplit { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; }
+  .gpass { position: sticky; top: 0; max-height: calc(100dvh - var(--header-h) - var(--footer-h) - 40px); overflow-y: auto; }
+  .p1 .sign { position: static; }
+}

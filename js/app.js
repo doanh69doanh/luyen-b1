@@ -357,13 +357,23 @@
   }
   const optLabel = (id, L) => (L == null ? "(bỏ trống)" : `${displayLetterMap(id)[L]}. ${optText(id, L)}`);
 
+  // Một trang cuộn liền: mọi câu/bài đọc xếp dọc, vuốt lên xuống, không chuyển trang
+  function groupHTML(g, gi) {
+    const nos = g.ids.map(displayNo);
+    const range = nos.length > 1 ? `Câu ${nos[0]}–${nos[nos.length - 1]}` : `Câu ${nos[0]}`;
+    const label = `<div class="grp-label">Part ${g.part}${g.passage_id ? ` · Đề ${P[g.passage_id].de}` : ""} · ${range}</div>`;
+    if (!g.passage_id) return `<section class="grp" id="grp-${gi}">${label}${g.ids.map(renderQuestion).join("")}</section>`;
+    return `<section class="grp" id="grp-${gi}">${label}<div class="gsplit">
+      <div class="gpass" id="pass-${gi}">${renderPassage(g)}</div>
+      <div class="gqs">${g.ids.map(renderQuestion).join("")}</div></div></section>`;
+  }
+  function footInner() {
+    const nAns = Object.keys(S.answers).length;
+    return `<div class="grow">Đã làm ${nAns} / ${S.flat.length} câu</div>
+      <button class="btn primary" data-act="submit">${isPractice() ? "Kết thúc" : "Nộp bài"}</button>`;
+  }
   function renderQuiz() {
     document.title = S.title + " · Reading B1";
-    const g = S.pages[S.page];
-    const total = S.flat.length;
-    const nAns = Object.keys(S.answers).length;
-    const lastPage = S.page === S.pages.length - 1;
-    const hasPassage = !!g.passage_id;
     const head = `
       <header class="topbar">
         <button class="icon-btn" data-act="leave" aria-label="Thoát">←</button>
@@ -372,36 +382,27 @@
         <button class="icon-btn" data-act="grid" title="Bảng số câu" aria-label="Bảng số câu">▦</button>
         ${themeBtn()}
       </header>`;
-    let body;
-    if (hasPassage) {
-      const tabs = `<div class="tabs" role="tablist">
-        <button class="${S.tab === "p" ? "on" : ""}" data-act="tab" data-tab="p">📖 Bài đọc</button>
-        <button class="${S.tab !== "p" ? "on" : ""}" data-act="tab" data-tab="q">✍️ Câu hỏi (${g.ids.length})</button></div>`;
-      body = `${tabs}<div class="split mobile">
-        <section class="pane pane-passage ${S.tab === "p" ? "show" : ""}" id="pane-p">${renderPassage(g)}</section>
-        <section class="pane pane-questions ${S.tab !== "p" ? "show" : ""}" id="pane-q">${g.ids.map(renderQuestion).join("")}</section>
-      </div>`;
-    } else {
-      body = `<div class="single" id="pane-q"><div class="single-inner">${g.ids.map(renderQuestion).join("")}</div></div>`;
-    }
-    const curNo = displayNo(S.cur);
-    const nextLabel = isPractice() && !hasPassage ? "Câu tiếp →" : "Tiếp →";
-    const foot = `
-      <footer class="quiz-foot">
-        <button class="btn" data-act="prev" ${S.page === 0 ? "disabled" : ""}>← <span class="hide-xs">Trước</span></button>
-        <div class="grow">${hasPassage ? `Câu ${displayNo(g.ids[0])}–${displayNo(g.ids[g.ids.length - 1])}` : `Câu ${curNo}`} / ${total} · đã làm ${nAns}</div>
-        ${lastPage ? "" : `<button class="btn ${isPractice() && g.ids.every(answered) ? "primary" : ""}" data-act="next">${nextLabel}</button>`}
-        ${lastPage || !isPractice() ? `<button class="btn ${lastPage ? "primary" : ""}" data-act="submit">${isPractice() ? "Kết thúc" : "Nộp bài"}</button>` : ""}
-      </footer>`;
-    const scrollQ = document.getElementById("pane-q");
-    const keepScroll = scrollQ && app.dataset.page === String(S.page) ? scrollQ.scrollTop : null;
-    const scrollP = document.getElementById("pane-p");
-    const keepScrollP = scrollP && app.dataset.page === String(S.page) ? scrollP.scrollTop : null;
-    app.innerHTML = `<div class="quiz">${head}<div class="quiz-body">${body}</div>${foot}</div>`;
-    app.dataset.page = String(S.page);
-    if (keepScroll != null) document.getElementById("pane-q").scrollTop = keepScroll;
-    if (keepScrollP != null && document.getElementById("pane-p")) document.getElementById("pane-p").scrollTop = keepScrollP;
+    const old = document.getElementById("scroller");
+    const keep = old ? old.scrollTop : null;
+    app.innerHTML = `<div class="quiz">${head}<div class="quiz-body" id="scroller"><div class="scroll-inner">${S.pages.map(groupHTML).join("")}</div></div>
+      <footer class="quiz-foot" id="qfoot">${footInner()}</footer></div>`;
+    if (keep != null) document.getElementById("scroller").scrollTop = keep;
     if (S.timer) startTimer(); else stopTimer();
+  }
+  // cập nhật tại chỗ một câu (không vẽ lại cả trang để giữ vị trí cuộn)
+  function refreshQuestion(id) {
+    const el = document.getElementById("q-" + id);
+    if (!el) return renderQuiz();
+    document.querySelectorAll("article.q.current").forEach((x) => x.classList.remove("current"));
+    el.outerHTML = renderQuestion(id);
+    const gi = S.flat.find((x) => x.id === id).page;
+    const pass = document.getElementById("pass-" + gi);
+    if (pass && Q[id].part === 5) { const st = pass.scrollTop; pass.innerHTML = renderPassage(S.pages[gi]); pass.scrollTop = st; }
+    document.getElementById("qfoot").innerHTML = footInner();
+  }
+  function scrollToQ(id) {
+    const el = document.getElementById("q-" + id);
+    if (el) el.scrollIntoView({ block: "center", behavior: "smooth" });
   }
 
   function paragraphHTML(t) {
@@ -492,24 +493,7 @@
     if (L === "" || L == null) delete S.answers[id]; else S.answers[id] = L;
     S.cur = id;
     persistSession();
-    renderQuiz();
-  }
-
-  function gotoPage(i, focusId) {
-    S.page = Math.max(0, Math.min(S.pages.length - 1, i));
-    S.cur = focusId || S.pages[S.page].ids[0];
-    if (focusId) S.tab = "q";
-    persistSession();
-    app.dataset.page = "";
-    renderQuiz();
-    const pq = document.getElementById("pane-q");
-    if (pq && !focusId) pq.scrollTop = 0;
-    const pp = document.getElementById("pane-p");
-    if (pp && !focusId) pp.scrollTop = 0;
-    if (focusId) {
-      const el = document.getElementById("q-" + focusId);
-      if (el) el.scrollIntoView({ block: "center" });
-    }
+    refreshQuestion(id);
   }
 
   function openGrid() {
@@ -534,7 +518,7 @@
     (act, root, el) => {
       if (act === "close") return closeModal();
       if (act === "submit") { closeModal(); return trySubmit(); }
-      if (act === "jump") { closeModal(); const id = el.dataset.id; gotoPage(S.flat.find((x) => x.id === id).page, id); }
+      if (act === "jump") { closeModal(); S.cur = el.dataset.id; persistSession(); scrollToQ(S.cur); }
     });
   }
 
@@ -686,17 +670,11 @@
           <div class="actions"><button class="btn" data-m="stay">Ở lại</button><button class="btn primary" data-m="out">Thoát</button></div>`,
         (a) => { if (a === "stay") closeModal(); if (a === "out") { stopTimer(); persistSession(); closeModal(); go("#/"); } });
         break;
-      case "tab": S.tab = el.dataset.tab; persistSession(); renderQuiz(); break;
       case "answer": setAnswer(el.dataset.id, el.dataset.l); break;
       case "jump": {
-        const id = el.dataset.id; S.cur = id;
-        if (!isWide()) S.tab = "q";
-        renderQuiz();
-        const q = document.getElementById("q-" + id); if (q) q.scrollIntoView({ block: "center", behavior: "smooth" });
+        S.cur = el.dataset.id; scrollToQ(S.cur);
         break;
       }
-      case "prev": gotoPage(S.page - 1); break;
-      case "next": gotoPage(S.page + 1); break;
       case "submit": trySubmit(); break;
       case "grid": openGrid(); break;
       case "onlywrong": S.onlyWrong = el.checked; renderResult(); break;
@@ -719,8 +697,6 @@
   document.addEventListener("keydown", (e) => {
     if (!S || S.submitted || location.hash !== "#/quiz" || document.getElementById("modal")) return;
     if (e.target.matches("input, select, textarea")) return;
-    if (e.key === "ArrowRight" && S.page < S.pages.length - 1) return gotoPage(S.page + 1);
-    if (e.key === "ArrowLeft" && S.page > 0) return gotoPage(S.page - 1);
     const q = Q[S.cur];
     if (!q || q.part === 2) return;
     const k = e.key.toUpperCase();
